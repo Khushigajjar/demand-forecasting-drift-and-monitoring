@@ -69,12 +69,16 @@ def test_train_and_reuse_artifact(inputs, tmp_path):
     scope, frames = inputs
     panel, calendar = build_origins(frames)
     config = settings_from(Path("configs/forecast.toml"))
-    config["model"].update(rounds=4, sparse_nonzero_days=28)
+    config["model"]["rounds"] = 4
     artifact, scores = train(panel, calendar, scope, config, tmp_path)
     assert set(scores["split"]) == {"validation", "test"}
     forecasts = forecast_from_artifact(panel, calendar, scope, artifact)
     assert len(forecasts) == 28
     assert forecasts["prediction"].ge(0).all()
-    assert set(forecasts["method"]) == {"seasonal_naive", "sparse_mean_28"}
+    assert set(forecasts["method"]) == {"seasonal_naive", "lightgbm"}
     saved = pd.read_csv(artifact / "forecasts.csv", parse_dates=["origin", "date"])
     pd.testing.assert_frame_equal(saved, forecasts.reset_index(drop=True))
+    sparse_panel = panel.copy()
+    sparse_panel["nonzero_28"] = 0
+    sparse = forecast_from_artifact(sparse_panel, calendar, scope, artifact)
+    assert set(sparse["method"]) == {"seasonal_naive", "sparse_mean_28"}

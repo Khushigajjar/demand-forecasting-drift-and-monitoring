@@ -1,6 +1,6 @@
 ﻿# Demand Forecasting with Drift Monitoring
 
-The daily M5 application starts with a data pipeline that validates and stores sales, calendar events, and prices. The seven-day model and application are later phases.
+The daily M5 pipeline validates and stores sales, calendar events, and prices, then compares two models that forecast seven days of unit sales per product and store.
 
 ## Run the M5 data pipeline
 
@@ -31,6 +31,24 @@ python -m ingestion
 ```
 
 Use a separate database for synthetic data. Run the ingestion tests with `python -m pytest`.
+
+## Train and evaluate seven-day forecasts
+
+```powershell
+python -m pip install -r requirements.txt
+python -m ingestion --source synthetic
+python -m models --source synthetic train
+```
+
+With M5 data ingested, run `python -m models train`. If `DATABASE_URL` is set, both commands read PostgreSQL. To use a local file explicitly, pass `--local-db PATH` before `train` or `forecast`.
+
+Training prints measured validation and test metrics and saves a versioned model bundle under `data/local/model_runs/`. Use the path printed by training to generate forecasts from that bundle again.
+
+```powershell
+python -m models --source synthetic forecast --artifact data/local/model_runs/YOUR_RUN_ID --output data/local/next7.csv
+```
+
+See the [evaluation protocol](evaluation/README.md) for feature availability, validation windows, sparse demand handling, and output definitions.
 
 ## Earlier weekly replay
 
