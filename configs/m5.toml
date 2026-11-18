@@ -1,0 +1,4 @@
+[scope]
+stores = ["CA_1", "TX_1"]
+items_per_store = 50
+selection_days = 365

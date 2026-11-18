@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+weekly_results/
+.pytest_cache/
+.env
+data/raw/m5/
+data/local/
