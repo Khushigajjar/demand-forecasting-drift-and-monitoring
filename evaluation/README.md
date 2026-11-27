@@ -34,4 +34,4 @@ MAE and RMSE are in units. WAPE is total absolute error divided by total actual 
 | `forecasts.csv` | Seven future dates per product-store and policy, with source, origin, version, and prediction method |
 | `manifest.json`, `lightgbm.txt` | Data scope, feature schema, configuration, training cutoff, and reloadable model |
 
-Synthetic outputs exercise the workflow. M5 results require the competition files and a real run. The current backtest assumes the input snapshot reflects the calendar and prices known at each origin. The M5 files lack publication timestamps and inventory balances, so this phase measures recorded unit sales and cannot verify stock availability.
+The backtest measures accuracy on generated sales. It assumes the calendar and prices were known at each forecast origin. The daily fixture has no inventory balances.

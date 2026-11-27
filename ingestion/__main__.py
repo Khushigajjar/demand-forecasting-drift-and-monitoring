@@ -1,4 +1,4 @@
-"""Load a date-bounded M5 batch or an explicitly labeled development fixture."""
+"""Load a date-bounded synthetic sales batch."""
 
 import argparse
 import json
@@ -7,10 +7,8 @@ import sys
 import tomllib
 from datetime import UTC, date, datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from ingestion.m5 import load_batch
 from ingestion.store import TABLES, connect, initialize, record, write_batch
 from ingestion.synthetic import generate
 
@@ -26,13 +24,7 @@ def ingest(args, scope, url):
         "requested_end": str(args.end) if args.end else None,
     }
     try:
-        if args.source == "synthetic":
-            with TemporaryDirectory() as temporary:
-                folder = Path(temporary)
-                generate(folder, scope["stores"], max(420, scope["selection_days"]))
-                batch = load_batch(folder, **scope, start=args.start, end=args.end)
-        else:
-            batch = load_batch(args.input, **scope, start=args.start, end=args.end)
+        batch = generate(**scope, start=args.start, end=args.end, sales_days=max(420, scope["selection_days"]))
         with connect(args.local_db, url) as (connection, placeholder):
             cursor = connection.cursor()
             initialize(cursor)
@@ -61,9 +53,8 @@ def ingest(args, scope, url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", choices=("m5", "synthetic"), default="m5")
-    parser.add_argument("--input", type=Path, default=Path("data/raw/m5"))
-    parser.add_argument("--config", type=Path, default=Path("configs/m5.toml"))
+    parser.add_argument("--source", choices=("synthetic",), default="synthetic")
+    parser.add_argument("--config", type=Path, default=Path("configs/synthetic.toml"))
     parser.add_argument("--local-db", type=Path)
     parser.add_argument("--start", type=date.fromisoformat)
     parser.add_argument("--end", type=date.fromisoformat)

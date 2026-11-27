@@ -1,68 +1,70 @@
-﻿# Demand Forecasting with Drift Monitoring
+﻿# Retail demand forecasting & inventory reinforcement learning
 
-The daily M5 pipeline validates and stores sales, calendar events, and prices, then compares two models that forecast seven days of unit sales per product and store.
+How much will each product sell, and how much stock should a retailer order before the next delivery? This project combines demand forecasting, model monitoring, and an interactive comparison of two replenishment policies.
 
-## Run the M5 data pipeline
+## See it in action
 
-Python 3.11 or newer is required. To try the pipeline without downloading data, run:
+**Demand overview** ranks the ten products with the most transactions in a selected week, shows a product's demand history alongside its four-week estimate, and flags simulated stock below expected demand.
 
-```powershell
-python -m ingestion --source synthetic
-```
+![Streamlit demand overview with a top-products chart, demand history, and suggested orders](docs/figures/dashboard-demand.png)
 
-The command prints an ingestion report and stores the labeled fixture in `data/local/synthetic.sqlite`. For real data, put the files listed in the [data dictionary](data/README.md) under `data/raw/m5/`, then run:
+**RL Inventory Replay** lets you pick a product and starting week, see both ordering decisions, then reveal the outcome and advance. Compare what each policy filled or missed, and track cumulative cost, fill rate, and stockouts.
 
-```powershell
-python -m ingestion
-python -m ingestion --start 2016-04-01 --end 2016-04-30
-```
+![Streamlit inventory replay comparing Q-learning with the order-up-to rule](docs/figures/dashboard-replay.png)
 
-These commands use `data/local/m5.sqlite`. The second command illustrates a date-bounded refresh. Rerunning a batch upserts the same business keys and adds a separate audit entry. Use `--config` to select another scope and `--local-db` to choose a database file.
+### Run the local demo
 
-### PostgreSQL
-
-Copy `.env.example` to `.env`, set a local development password, and use the same password in the connection string below. URL-encode it if it contains reserved URI characters.
+From the repo root with Python 3.11 or newer:
 
 ```powershell
-python -m pip install -r requirements.txt
-docker compose up -d --wait postgres
-$env:DATABASE_URL = "postgresql://retail:YOUR_PASSWORD@localhost:5432/retail"
-python -m ingestion
+python -m pip install -r dashboard/requirements.txt
+python -m inventory_rl
+python -m streamlit run dashboard/app.py --server.address 127.0.0.1
 ```
 
-Use a separate database for synthetic data. Run the ingestion tests with `python -m pytest`.
+Open the [local dashboard](http://127.0.0.1:8501/). It replays historical transactions with simulated stock and costs.
 
-## Train and evaluate seven-day forecasts
+## What we built
 
-```powershell
-python -m pip install -r requirements.txt
-python -m ingestion --source synthetic
-python -m models --source synthetic train
+```mermaid
+flowchart LR
+    CSV[Bundled transaction history] --> Weekly[Weekly demand estimates]
+    Weekly --> Replay[Q-learning and order-up-to replay]
+    Replay --> Dashboard[Streamlit dashboard]
+    Weekly --> Dashboard
+    Synthetic[Generated daily sales fixture] --> Daily[Seven-day forecasts]
+    Daily --> Monitor[Drift monitoring and retraining gate]
+    Daily --> API[FastAPI]
+    Monitor --> API
 ```
 
-With M5 data ingested, run `python -m models train`. If `DATABASE_URL` is set, both commands read PostgreSQL. To use a local file explicitly, pass `--local-db PATH` before `train` or `forecast`.
+The dashboard uses the weekly transaction data and saved RL replay. The separate daily forecasting workflow compares LightGBM with a seasonal-naive baseline, monitors feature drift and forecast error separately, and evaluates retraining candidates before promotion.
 
-Training prints measured validation and test metrics and saves a versioned model bundle under `data/local/model_runs/`. Use the path printed by training to generate forecasts from that bundle again.
+## Results
 
-```powershell
-python -m models --source synthetic forecast --artifact data/local/model_runs/YOUR_RUN_ID --output data/local/next7.csv
-```
+### Replenishment policy
 
-See the [evaluation protocol](evaluation/README.md) for feature availability, validation windows, sparse demand handling, and output definitions.
+The Q-learning agent chooses a stock target using current stock and recent demand. Orders arrive one week later. Training used earlier weeks, and the policy stayed frozen across the final **12 weeks and 72 SKUs**.
 
-## Earlier weekly replay
+| Policy | Demand filled | SKU-weeks with stockouts | Simulated cost |
+|---|---:|---:|---:|
+| Order-up-to | 95.27% | 236 | 17,449 |
+| Q-learning | 95.61% | 218 | 17,601 |
 
-```powershell
-python weekly_demand.py
-```
+Q-learning avoided **18 stockout SKU-weeks** at **0.87% higher simulated cost**. Two additional seeds showed the same trade-off on this holdout.
 
-The script uses only the Python standard library. Results are written to `weekly_results/`.
+![Held-out comparison of simulated cost, demand filled, and stockout weeks](docs/figures/inventory-rl.png)
 
-### Weekly replay in Docker
+### Demand forecasting and monitoring
 
-```powershell
-docker build -t weekly-demand .
-docker run --rm --mount "type=bind,source=${PWD},target=/output" weekly-demand --output /output/weekly_results
-```
+The example below shows seven daily forecasts for one product and store from the **synthetic** FastAPI demo. The [monitoring chart](docs/figures/monitoring.png) shows feature drift alongside weekly forecast error. The [promotion chart](docs/figures/promotion.png) compares the incumbent and candidate on forward validation.
 
-See [Weekly retail demand and inventory replay](WEEKLY_ANALYSIS.md) for the methodology, results, output files, and data attribution.
+![Synthetic seven-day product forecast in predicted sales units](docs/figures/api/forecast-response.png)
+
+## Data and technical details
+
+The weekly experiment uses the bundled sales CSV, with one transaction counted as one unit of demand in the simulator. The dataset is credited to Noir1112's *Retail Sales Data 2025*. Daily forecasting and monitoring use generated data.
+
+- [Forecasting pipeline, monitoring, and API walkthrough](FORECASTING.md)
+- [Weekly forecasting experiment and data attribution](WEEKLY_ANALYSIS.md)
+- [API setup and endpoint examples](api/README.md)

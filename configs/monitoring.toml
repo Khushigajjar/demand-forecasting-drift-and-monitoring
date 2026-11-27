@@ -1,0 +1,15 @@
+[drift]
+reference_days = 56
+current_days = 14
+min_samples = 20
+ks_threshold = 0.05
+
+[performance]
+relative_wape_increase = 0.25
+absolute_wape_increase = 5.0
+consecutive_weeks = 2
+
+[promotion]
+validation_weeks = 2
+minimum_relative_wape_gain = 0.05
+maximum_absolute_bias_increase = 5.0

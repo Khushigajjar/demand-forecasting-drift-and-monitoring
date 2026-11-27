@@ -1,0 +1,76 @@
+{
+  "source": "synthetic",
+  "model_version": "synthetic-20261118T134253Z-741f3941",
+  "model": "lightgbm",
+  "origin": "2025-02-23",
+  "archived": true,
+  "forecasts": [
+    {
+      "store_id": "CA_1",
+      "item_id": "SYNTH_01",
+      "date": "2025-02-24",
+      "horizon": 1,
+      "prediction": 2.0317993586,
+      "predicted_sales": 2.0317993586,
+      "method": "lightgbm"
+    },
+    {
+      "store_id": "CA_1",
+      "item_id": "SYNTH_01",
+      "date": "2025-02-25",
+      "horizon": 2,
+      "prediction": 2.1147678781,
+      "predicted_sales": 2.1147678781,
+      "method": "lightgbm"
+    },
+    {
+      "store_id": "CA_1",
+      "item_id": "SYNTH_01",
+      "date": "2025-02-26",
+      "horizon": 3,
+      "prediction": 2.3095399055,
+      "predicted_sales": 2.3095399055,
+      "method": "lightgbm"
+    },
+    {
+      "store_id": "CA_1",
+      "item_id": "SYNTH_01",
+      "date": "2025-02-27",
+      "horizon": 4,
+      "prediction": 2.2383869644,
+      "predicted_sales": 2.2383869644,
+      "method": "lightgbm"
+    },
+    {
+      "store_id": "CA_1",
+      "item_id": "SYNTH_01",
+      "date": "2025-02-28",
+      "horizon": 5,
+      "prediction": 2.0881583666,
+      "predicted_sales": 2.0881583666,
+      "method": "lightgbm"
+    },
+    {
+      "store_id": "CA_1",
+      "item_id": "SYNTH_01",
+      "date": "2025-03-01",
+      "horizon": 6,
+      "prediction": 3.0849306989,
+      "predicted_sales": 3.0849306989,
+      "method": "lightgbm"
+    },
+    {
+      "store_id": "CA_1",
+      "item_id": "SYNTH_01",
+      "date": "2025-03-02",
+      "horizon": 7,
+      "prediction": 3.2606122208,
+      "predicted_sales": 3.2606122208,
+      "method": "lightgbm"
+    }
+  ],
+  "horizon": 7,
+  "generated_at": "2026-11-18T15:01:07.389478Z",
+  "store_id": "CA_1",
+  "item_id": "SYNTH_01"
+}

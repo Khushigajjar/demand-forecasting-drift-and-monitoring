@@ -1,4 +1,29 @@
 services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      RETAIL_SOURCE: ${RETAIL_SOURCE:-synthetic}
+      RETAIL_LOCAL_DB: ${RETAIL_LOCAL_DB:-}
+      DATABASE_URL: ${RETAIL_API_DATABASE_URL:-}
+      RETAIL_MODEL_ARTIFACT: ${RETAIL_MODEL_ARTIFACT:-}
+      RETAIL_MODEL_REGISTRY: ${RETAIL_MODEL_REGISTRY:-}
+      RETAIL_MONITORING_REPORT: ${RETAIL_MONITORING_REPORT:-}
+      RETAIL_ISSUED_FORECASTS: ${RETAIL_ISSUED_FORECASTS:-}
+      RETAIL_CORS_ORIGINS: ${RETAIL_CORS_ORIGINS:-}
+      RETAIL_ENABLE_PROMOTION: ${RETAIL_ENABLE_PROMOTION:-0}
+    volumes:
+      - ./data/local:/app/data/local
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 8s
+      start_period: 30s
+      retries: 3
+
   postgres:
     image: postgres:16
     environment:

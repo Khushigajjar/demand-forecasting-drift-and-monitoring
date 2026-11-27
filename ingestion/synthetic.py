@@ -1,36 +1,45 @@
-"""Generate a small deterministic M5-shaped fixture for development."""
+"""Generate a deterministic daily forecasting fixture in database row format."""
 
-import csv
 from datetime import date, timedelta
 from random import Random
 
-from ingestion.m5 import CALENDAR_FILE, EVENT_COLUMNS, PRICES_FILE, SALES_FILE, SERIES_COLUMNS, SNAP_COLUMNS
 
-
-def write_csv(path, header, rows):
-    with path.open("w", encoding="utf-8", newline="") as target:
-        writer = csv.writer(target)
-        writer.writerow(header)
-        writer.writerows(rows)
-
-
-def generate(folder, stores, sales_days=420):
+def generate(stores, items_per_store, selection_days, start=None, end=None, *, sales_days=420):
+    if selection_days > sales_days:
+        raise ValueError("Item selection requires more days than the fixture provides")
     rng = Random(12)
     first = date(2024, 1, 1)
     dates = [first + timedelta(days=i) for i in range(sales_days + 7)]
-    series = [(store, f"SYNTH_{item:02d}") for store in stores for item in range(4)]
-    write_csv(folder / CALENDAR_FILE, ("d", "date", "wm_yr_wk", *EVENT_COLUMNS, *SNAP_COLUMNS), (
-        (f"d_{i + 1}", day, i // 7 + 1, "", "", "", "", 0, 0, 0)
-        for i, day in enumerate(dates)
-    ))
-    write_csv(folder / SALES_FILE, (*SERIES_COLUMNS, *(f"d_{i + 1}" for i in range(sales_days))), (
-        (store, item, state if state in {"CA", "TX", "WI"} else "CA", "SYNTHETIC", "SYNTHETIC_1",
-         *(max(0, 2 * (index % 4) + (day % 7 >= 5) + rng.randint(-2, 2)) for day in range(sales_days)))
-        for index, (store, item) in enumerate(series)
-        for state in [store.split("_", 1)[0]]
-    ))
-    write_csv(folder / PRICES_FILE, ("store_id", "item_id", "wm_yr_wk", "sell_price"), (
-        (store, item, week, 2 + index % 4)
-        for index, (store, item) in enumerate(series)
-        for week in range(1, (len(dates) - 1) // 7 + 2)
-    ))
+    series, selected, prices = [], {}, []
+    for store in sorted(stores):
+        state = store.split("_", 1)[0]
+        if state not in {"CA", "TX", "WI"}:
+            state = "CA"
+        items = {
+            item: [max(0, 2 * item + (day % 7 >= 5) + rng.randint(-2, 2)) for day in range(sales_days)]
+            for item in range(4)
+        }
+        ranked = sorted(items, key=lambda item: (-sum(items[item][:selection_days]), item))
+        for item in ranked[:items_per_store]:
+            key = (store, f"SYNTH_{item:02d}")
+            selected[key] = items[item]
+            series.append((*key, state, "SYNTHETIC", "SYNTHETIC_1"))
+            prices.extend((*key, week, 2 + item) for week in range(1, (len(dates) - 1) // 7 + 2))
+    sales = [
+        (*key, day.isoformat(), units[index])
+        for index, day in enumerate(dates[:sales_days])
+        if (start is None or day >= start) and (end is None or day <= end)
+        for key, units in selected.items()
+    ]
+    if not sales:
+        raise ValueError("The date range contains no observed sales dates")
+    return {
+        "series": series,
+        "calendar": [
+            (f"d_{index + 1}", day.isoformat(), index // 7 + 1, None, None, None, None, 0, 0, 0)
+            for index, day in enumerate(dates)
+        ],
+        "prices": sorted(prices),
+        "sales": sales,
+        "quality": {"missing_price_days": 0, "positive_sales_without_price_days": 0},
+    }

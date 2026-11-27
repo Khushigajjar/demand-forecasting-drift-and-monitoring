@@ -38,4 +38,4 @@ The monitor triggered 117 reselections and accepted 51 switches. Compared with h
 - `sku_weeks.csv` contains forecasts, stock movements, rolling error, and data-drift signals.
 - `retraining.csv` records trigger weeks and model selection decisions.
 
-The bundled transaction CSV comes from the reference repository by Nidhi Kambadkone, which credits the underlying dataset to Noir1112’s *Retail Sales Data 2025*. The weekly analysis is implemented in `weekly_demand.py`. [Reference repository](https://github.com/nidhik52/demand-forecasting-drift)
+The bundled `data/raw/sales_with_sku.csv` is externally sourced. The underlying dataset is credited to Noir1112’s *Retail Sales Data 2025*.
